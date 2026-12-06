@@ -1,4 +1,4 @@
-# Copyright 2009, 2013, 2016, 2021 Michael L Gran
+# Copyright 2009, 2013, 2016, 2017, 2021, 2026 Michael L Gran
 
 # This file is part of guile-aspell.
 
