@@ -217,10 +217,20 @@
 (define (aspell-speller-suggest ths word)
   (let* ([word-bytevector (string->bytevector word (locale-encoding))]
 	 [word-len (bytevector-length word-bytevector)])
-    (wrap-AspellWordList
+    (suggest-result->word-list
      (%aspell-speller-suggest (unwrap-AspellSpeller ths)
 			      (bytevector->pointer word-bytevector)
-			      word-len))))
+			      word-len)
+     ths)))
+
+;; aspell_speller_suggest returns NULL on error.
+(define (suggest-result->word-list ptr ths)
+  (if (null-pointer? ptr)
+      (let ([msg (aspell-speller-error-message ths)])
+	(error (if (string-null? msg)
+		   "aspell_speller_suggest failed"
+		   msg)))
+      (wrap-AspellWordList ptr)))
 
 ;; aspell_string_enumeration_next
 ;;   const char * aspell_string_enumeration_next(struct AspellStringEnumeration * ths);
