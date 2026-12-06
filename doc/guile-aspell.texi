@@ -489,6 +489,10 @@ Free Documentation License".
 
 The Aspell library provides spell checking functionality.
 
+The latest version of this manual is available online at
+@url{https://spk121.github.io/guile-aspell}.  The project's home is
+@url{https://github.com/spk121/guile-aspell}.
+
 To use this library, first the module must be imported, like this:
 @example
 (use-modules (aspell))
@@ -503,12 +507,14 @@ command.
 To set the library, use the @code{aspell-set-lang} procedure.
 
 @deffn Procedure aspell-set-lang lang
-Sets the dictionary for this aspell session to @var{lang}, where
-@var{lang} is a string containing a the standard two letter ISO 639
+Sets the dictionary for the default speller, and for spellers created
+afterwards with @code{aspell-new-speller}, to @var{lang}.  Spellers
+that already exist keep their language.  @var{lang} is a string
+containing the standard two letter ISO 639
 language code, with an optional two letter ISO 3166 country code after
 an underscore.  For example, @var{lang} could be @code{"en_US"} or
 @code{"en_GB"} or perhaps simply @code{"es"}. The @var{lang} string
-must match the name one of aspell's installed dictionaries, as
+must match the name of one of aspell's installed dictionaries, as
 described above.
 
 You may call this function at any time, but, each time the language is
@@ -516,15 +522,16 @@ changed, it will cause any words added to the
 default speller using @code{aspell-add-word} to be forgotten.
 
 On success, the procedure will return @code{#t}.  On failure, it will
-throw an error.
+throw an error, and the previous language stays in effect.
 @end deffn
 
 A program may have one or more @emph{spellers}.  A speller holds a
 list of words temporarily added to the dictionary using
 @code{aspell-add-word} as well as a list of suggested replacements
 added using @code{aspell-store-replacement}.  A default speller is
-created when the library is loaded, and extra spellers can be made
-using @code{aspell-new-speller}.  The rest of the procedures will take
+created the first time it is needed, and extra spellers can be made
+using @code{aspell-new-speller}.  A speller is freed when it is
+garbage collected.  The rest of the procedures will take
 an optional speller argument.  If the optional speller argument is not
 supplied, the default speller is used instead.
 
@@ -532,7 +539,9 @@ supplied, the default speller is used instead.
 This procedure returns a new speller of the type
 @code{#<AspellSpeller>}.  A speller stores words temporarily added to
 the dictionary for this session, as well as suggested word replacement
-pairs.
+pairs.  It uses the language most recently set by
+@code{aspell-set-lang}.  If no dictionary is available for that
+language, it throws an error.
 @end deffn
 
 @deffn Procedure aspell-speller? x
@@ -544,30 +553,36 @@ With that out of the way, we can get down to business.
 @deffn Procedure aspell-correct? word [speller]
 Returns @code{#t} if @var{word} appears in the current dictionary, or
 @code{#f} otherwise. If @var{speller} is supplied, its list of added
-words is used.
+words is used.  If Aspell reports an error, an error is thrown.
 @end deffn
 
 @deffn Procedure aspell-word word [speller]
 This procedure returns a list of words that are possible spelling
 corrections to @var{word}. If @var{speller} is supplied, that
 speller's list of added words and suggested replacements is used.
+The list is in Aspell's order, most likely correction first.  If
+Aspell reports an error, an error is thrown.
 @end deffn
 
 @deffn Procedure aspell-add-word word [speller]
 This procedure adds the word @var{word} to the dictionary for this
 session.  If @var{speller} is supplied, it adds it to the dictionary
-for that speller, otherwise it adds it to the default dictionary.
+for that speller, otherwise it adds it to the default speller.
+
+On success, it returns @code{#t}.  If Aspell rejects the word, for
+example because it contains a space, an error is thrown.
 @end deffn
 
 @deffn Procedure aspell-store-replacement misspelled correct [speller]
 This makes the correctly spelled word the preferred replacement for a
-given mispelled word.  In a list of suggested corrections supplied by
+given misspelled word.  In a list of suggested corrections supplied by
 @code{aspell-word}, @var{correct} will appear with high priority when
-@code{aspell-word} is called with @var{mistake}. If a speller is
+@code{aspell-word} is called with @var{misspelled}. If a speller is
 supplied, it adds this suggestion to that speller, otherwise it adds
-it to the default list.
+it to the default speller.
 
-The return value is unspecified.
+The return value is unspecified.  If Aspell reports an error, an
+error is thrown.
 @end deffn
 
 @node  GNU Free Documentation License, Index, Reference, Top

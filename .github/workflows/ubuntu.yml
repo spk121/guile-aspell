@@ -1,0 +1,68 @@
+name: Ubuntu
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Guile 2.2 is not packaged after Ubuntu 24.04.
+          - os: ubuntu-24.04
+            guile: '2.2'
+          - os: ubuntu-latest
+            guile: '3.0'
+
+    name: Guile ${{ matrix.guile }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+
+    env:
+      LANG: C.UTF-8
+      TERM: dumb
+      VERBOSE: 'true'
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: install packages
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y autoconf automake pkg-config texinfo \
+          guile-${{ matrix.guile }}-dev libaspell-dev aspell-en
+    - name: autoreconf
+      run: autoreconf -vif -Wall -Werror
+    - name: configure
+      run: ./configure --prefix="$PWD/dist"
+    - name: make
+      run: make
+    - name: make check
+      run: make check || { cat test-suite.log; exit 1; }
+    - name: make install
+      run: make install
+    - name: make distcheck
+      run: make distcheck
+    - name: archive installed files
+      uses: actions/upload-artifact@v6
+      with:
+        name: dist-guile-${{ matrix.guile }}
+        path: dist
+    - name: archive tarball
+      uses: actions/upload-artifact@v6
+      with:
+        name: tarball-guile-${{ matrix.guile }}
+        path: guile_aspell-*.tar.gz
+    - name: archive test logs
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: logs-guile-${{ matrix.guile }}
+        path: |
+          test-suite.log
+          tests/*.log
+        if-no-files-found: ignore

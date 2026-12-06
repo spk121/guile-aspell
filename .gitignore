@@ -49,3 +49,6 @@ pre-inst-env
 *.exe
 *.out
 *.app
+
+# Compiled Guile modules
+*.go

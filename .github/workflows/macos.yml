@@ -1,0 +1,62 @@
+name: macOS
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    env:
+      LANG: C.UTF-8
+      TERM: dumb
+      VERBOSE: 'true'
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: install packages
+      run: brew install guile aspell autoconf automake texinfo pkgconf
+    - name: set up Homebrew paths
+      # On Apple Silicon, Homebrew's lib directory is not searched by
+      # default, either by the linker or by Guile's dynamic-link.
+      run: |
+        prefix="$(brew --prefix)"
+        echo "CPPFLAGS=-I$prefix/include" >> "$GITHUB_ENV"
+        echo "LDFLAGS=-L$prefix/lib" >> "$GITHUB_ENV"
+        echo "GUILE_EXTENSIONS_PATH=$prefix/lib" >> "$GITHUB_ENV"
+        echo "LTDL_LIBRARY_PATH=$prefix/lib" >> "$GITHUB_ENV"
+    - name: autoreconf
+      run: autoreconf -vif -Wall -Werror
+    - name: configure
+      run: ./configure --prefix="$PWD/dist"
+    - name: make
+      run: make
+    - name: make check
+      run: make check || { cat test-suite.log; exit 1; }
+    - name: make install
+      run: make install
+    - name: make distcheck
+      run: make distcheck
+    - name: archive installed files
+      uses: actions/upload-artifact@v6
+      with:
+        name: dist
+        path: dist
+    - name: archive tarball
+      uses: actions/upload-artifact@v6
+      with:
+        name: tarball
+        path: guile_aspell-*.tar.gz
+    - name: archive test logs
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: logs
+        path: |
+          test-suite.log
+          tests/*.log
+        if-no-files-found: ignore

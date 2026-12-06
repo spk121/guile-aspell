@@ -52,7 +52,20 @@ SUFFIXES = .scm .go
 ### CHECK ###
 
 TESTS = \
-	tests/spell.scm
+	tests/spell.scm \
+	tests/set-lang.scm \
+	tests/load-without-dictionary.scm \
+	tests/correct.scm \
+	tests/suggest.scm \
+	tests/store-replacement.scm \
+	tests/new-speller-error.scm \
+	tests/free-speller.scm \
+	tests/find-cygwin-dll.scm \
+	tests/enumeration.scm \
+	tests/word-order.scm \
+	tests/docstrings.scm \
+	tests/add-word.scm \
+	tests/speller-lifetime.scm
 
 TEST_EXTENSIONS = .scm
 
@@ -79,11 +92,9 @@ info_TEXINFOS = \
 
 EXTRA_DIST = \
 	AUTHORS \
-	INSTALL \
 	NEWS \
-	README \
+	README.md \
 	COPYING \
-	ChangeLog \
 	pre-inst-env.in \
 	$(SOURCES) \
 	doc/fdl-1.3.texi \

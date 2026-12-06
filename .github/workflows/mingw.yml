@@ -1,0 +1,91 @@
+name: MinGW
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+    - uses: actions/checkout@v6
+    # MSYS2 has deprecated MINGW32 with no replacement, so this builds
+    # for 64-bit UCRT64.
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: >-
+          base-devel
+          git
+          mingw-w64-ucrt-x86_64-toolchain
+          mingw-w64-ucrt-x86_64-pkgconf
+          mingw-w64-ucrt-x86_64-gc
+          mingw-w64-ucrt-x86_64-gmp
+          mingw-w64-ucrt-x86_64-libffi
+          mingw-w64-ucrt-x86_64-libiconv
+          mingw-w64-ucrt-x86_64-libtool
+          mingw-w64-ucrt-x86_64-libunistring
+          mingw-w64-ucrt-x86_64-aspell
+          mingw-w64-ucrt-x86_64-aspell-en
+    - name: make dist directory
+      run: mkdir "$PWD/dist"
+    - name: clone guile
+      run: git clone https://github.com/spk121/guile.git --depth 1
+    - name: bootstrap guile
+      run: cd guile && autoreconf -vif
+    - name: configure guile
+      run: cd guile && ./configure --without-threads --enable-jit=no --prefix="$PWD/../dist"
+    - name: build guile
+      run: cd guile && make -j
+    - name: install guile
+      run: cd guile && make install
+    - name: archive guile
+      uses: actions/upload-artifact@v6
+      with:
+        name: guile-dist
+        path: dist
+    - name: get guile.m4
+      run: cp guile/meta/guile.m4 m4
+    - name: autoreconf
+      run: ACLOCAL_PATH="$PWD/dist/share/aclocal" autoreconf -vif
+    - name: configure
+      run: |
+        ACLOCAL_PATH="$PWD/dist/share/aclocal" \
+        PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig" \
+        LD_LIBRARY_PATH="$PWD/dist/lib:$LD_LIBRARY_PATH" \
+        PATH="$PWD/dist/bin:$PATH" \
+        ./configure CPPFLAGS="-I$PWD/dist/include" --prefix="$PWD/dist"
+    - name: make
+      run: make
+    - name: make check
+      run: make check || { cat test-suite.log; exit 1; }
+    - name: make install
+      run: make install
+    - name: make distcheck
+      run: PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig" make distcheck
+    - name: archive installed files
+      uses: actions/upload-artifact@v6
+      with:
+        name: dist
+        path: dist
+    - name: archive tarball
+      uses: actions/upload-artifact@v6
+      with:
+        name: tarball
+        path: guile_aspell-*.tar.gz
+    - name: archive test logs
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: logs
+        path: |
+          test-suite.log
+          tests/*.log
+        if-no-files-found: ignore

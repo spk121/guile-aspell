@@ -45,18 +45,21 @@
       (if (not dirstream)
 	  (error "Cannot find appropriate dll")
 	  ;; else
-	  (let loop ((cur (readdir dirstream)))
-	    (cond
-	     ((eof-object? cur)
-	      ;; Could not find a versioned dll for this prefix
-	      short-name)
-	     ((and
-	       (>= (string-length cur) short-name-len)
-	       (string= cur hyphen-prefix 0 hyphen-prefix-len)
-	       (string= cur extension (- (string-length cur) extension-len)))
-	      ;; A likely candidate
-	      cur)
-	     (else (loop (readdir dirstream)))))))))
+	  (let ((result
+		 (let loop ((cur (readdir dirstream)))
+		   (cond
+		    ((eof-object? cur)
+		     ;; Could not find a versioned dll for this prefix
+		     short-name)
+		    ((and
+		      (>= (string-length cur) short-name-len)
+		      (string= cur hyphen-prefix 0 hyphen-prefix-len)
+		      (string= cur extension (- (string-length cur) extension-len)))
+		     ;; A likely candidate
+		     cur)
+		    (else (loop (readdir dirstream)))))))
+	    (closedir dirstream)
+	    result)))))
 
 (define libaspell
   (cond
@@ -217,10 +220,20 @@
 (define (aspell-speller-suggest ths word)
   (let* ([word-bytevector (string->bytevector word (locale-encoding))]
 	 [word-len (bytevector-length word-bytevector)])
-    (wrap-AspellWordList
+    (suggest-result->word-list
      (%aspell-speller-suggest (unwrap-AspellSpeller ths)
 			      (bytevector->pointer word-bytevector)
-			      word-len))))
+			      word-len)
+     ths)))
+
+;; aspell_speller_suggest returns NULL on error.
+(define (suggest-result->word-list ptr ths)
+  (if (null-pointer? ptr)
+      (let ([msg (aspell-speller-error-message ths)])
+	(error (if (string-null? msg)
+		   "aspell_speller_suggest failed"
+		   msg)))
+      (wrap-AspellWordList ptr)))
 
 ;; aspell_string_enumeration_next
 ;;   const char * aspell_string_enumeration_next(struct AspellStringEnumeration * ths);
@@ -231,7 +244,7 @@
 (define (aspell-string-enumeration-next ths)
   (let ([ret (%aspell-string-enumeration-next (unwrap-AspellStringEnumeration ths))])
     (if (null-pointer? ret)
-	""
+	#f
 	(pointer->string ret))))
 
 ;; aspell_word_list_elements
@@ -253,15 +266,6 @@
 (define (delete-aspell-config ths)
   (%delete-aspell-config (unwrap-AspellConfig ths)))
 
-;; delete_aspell_speller
-;;   void delete_aspell_speller(struct AspellSpeller * ths);
-(define %delete-aspell-speller
-  (pointer->procedure void
-		      (dynamic-func "delete_aspell_speller" libaspell)
-		      (list '*)))
-(define (delete-aspell-speller ths)
-  (%delete-aspell-speller (unwrap-AspellSpeller ths)))
-
 ;; delete_aspell_string_enumeration
 ;;   void delete_aspell_string_enumeration(struct AspellStringEnumeration * ths);
 (define %delete-aspell-string-enumeration
@@ -270,6 +274,15 @@
 		      (list '*)))
 (define (delete-aspell-string-enumeration ths)
   (%delete-aspell-string-enumeration (unwrap-AspellStringEnumeration ths)))
+
+;; delete_aspell_can_have_error
+;;   void delete_aspell_can_have_error(struct AspellCanHaveError * ths);
+(define %delete-aspell-can-have-error
+  (pointer->procedure void
+		      (dynamic-func "delete_aspell_can_have_error" libaspell)
+		      (list '*)))
+(define (delete-aspell-can-have-error ths)
+  (%delete-aspell-can-have-error (unwrap-AspellCanHaveError ths)))
 
 ;; new_aspell_speller
 ;;   struct AspellCanHaveError * new_aspell_speller(struct AspellConfig * config);
@@ -288,8 +301,12 @@
 		      (dynamic-func "to_aspell_speller" libaspell)
 		      (list '*)))
 (define (to-aspell-speller obj)
+  ;; The speller is freed by delete_aspell_speller when it is garbage
+  ;; collected.
   (wrap-AspellSpeller
-   (%to-aspell-speller (unwrap-AspellCanHaveError obj))))
+   (make-pointer
+    (pointer-address (%to-aspell-speller (unwrap-AspellCanHaveError obj)))
+    (dynamic-func "delete_aspell_speller" libaspell))))
 
 ;; new_aspell_config
 ;;  struct AspellConfig * new_aspell_config()
@@ -305,25 +322,41 @@
 (define *spell-config* (new-aspell-config))
 
 (define (aspell-speller? sci)
-  "Return #t if `x' is a spellcheck instance, #f otherwise."
+  "Return #t if `sci' is a spellcheck instance, #f otherwise."
   (AspellSpeller? sci))
 
 (define (aspell-new-speller)
   "Create a new spellcheck instance and returns it.  Typically a new spellcheck
 instance is used for each \"document\"."
-  (let ([possible-err (new-aspell-speller *spell-config*)])
-    (if (not (= 0 (aspell-error-number possible-err)))
-	(error (aspell-error-message possible-err))
-	;; else
-	(to-aspell-speller possible-err))))
+  (can-have-error->speller (new-aspell-speller *spell-config*)))
 
-(define *default-speller* (aspell-new-speller))
+;; Convert the result of new_aspell_speller into a speller.  On
+;; failure, free the error object and raise its message.
+(define (can-have-error->speller possible-err)
+  (if (not (= 0 (aspell-error-number possible-err)))
+      (let ([msg (aspell-error-message possible-err)])
+	(delete-aspell-can-have-error possible-err)
+	(error msg))
+      ;; else
+      (to-aspell-speller possible-err)))
+
+;; The default speller is created on first use, so that loading this
+;; module succeeds even if no dictionary exists for the default
+;; language.
+(define *default-speller* #f)
+
+(define (default-speller)
+  (unless *default-speller*
+    (set! *default-speller* (aspell-new-speller)))
+  *default-speller*)
 
 (define (aspell-set-lang lang)
   "Sets the default language for new spellcheck instances.  Takes a string like \"en_US\"
 or \"es_MX\".  It also resets the language for the default spellcheck instance."
   (let ([orig-lang (aspell-config-retrieve *spell-config* "lang")])
-    (if (string=? lang orig-lang)
+    ;; Only skip the change if a default speller already exists for
+    ;; this language; otherwise check that its dictionary is available.
+    (if (and *default-speller* (string=? lang orig-lang))
 	#t
 	;; else
 	(let ([ret (aspell-config-replace *spell-config* "lang" lang)])
@@ -331,39 +364,66 @@ or \"es_MX\".  It also resets the language for the default spellcheck instance."
 	      (error (aspell-config-error-message *spell-config*))
 	      ;; else
 	      ;; Because we're changing languages, reboot the speller.
-	      (let ([possible-err (new-aspell-speller *spell-config*)])
-		(if (not (= 0 (aspell-error-number possible-err)))
-		    (error (aspell-error-message possible-err))
-		    ;; else
-		    (begin
-		      (delete-aspell-speller *default-speller*)
-		      (set! *default-speller* (to-aspell-speller possible-err))
-		      #t))))))))
+	      (let ([new-speller
+		     (catch #t
+		       (lambda ()
+			 (can-have-error->speller
+			  (new-aspell-speller *spell-config*)))
+		       (lambda args
+			 ;; Restore the previous language so that the config
+			 ;; still matches the default speller.
+			 (aspell-config-replace *spell-config* "lang" orig-lang)
+			 (apply throw args)))])
+		;; The old default speller is freed when it is garbage
+		;; collected.
+		(set! *default-speller* new-speller)
+		#t))))))
 
-(define* (aspell-word word #:optional (sci *default-speller*))
-  "Returns a list of suggestions for the given word.  Optionally a spellcheck
-instance can be included, and the suggestion will come from that instance."
+;; A suggestion list, and an enumeration of it, are owned by the speller
+;; that made them, which frees them when it is freed.  This maps each
+;; enumeration to its speller, so that the speller cannot be garbage
+;; collected while the enumeration is in use.
+(define %enumeration-owners (make-weak-key-hash-table))
+
+;; Return an enumeration of the suggestions for WORD from speller SCI.
+(define (suggestion-enumeration sci word)
   (let* ([suggestions (aspell-speller-suggest sci word)]
 	 [elements (aspell-word-list-elements suggestions)])
+    (hashq-set! %enumeration-owners elements sci)
+    elements))
+
+(define* (aspell-word word #:optional (sci (default-speller)))
+  "Returns a list of suggestions for the given word.  Optionally a spellcheck
+instance can be included, and the suggestion will come from that instance."
+  (let ([elements (suggestion-enumeration sci word)])
     (let loop ([word2 (aspell-string-enumeration-next elements)]
 	       [lst '()])
-      (if (string-null? word2)
+      (if (not word2)
 	  (begin
 	    (delete-aspell-string-enumeration elements)
-	    lst)
+	    (reverse! lst))
 	  ;; else
 	  (loop (aspell-string-enumeration-next elements)
-		(append lst (list word2)))))))
+		(cons word2 lst))))))
 
-(define* (aspell-correct? word #:optional (sci *default-speller*))
+;; aspell_speller_check returns 1 if the word is found, 0 if it is
+;; not, and -1 on error.
+(define (check-result->boolean ret sci)
+  (case ret
+    ((1) #t)
+    ((0) #f)
+    (else
+     (let ([msg (aspell-speller-error-message sci)])
+       (error (if (string-null? msg)
+                  "aspell_speller_check failed"
+                  msg))))))
+
+(define* (aspell-correct? word #:optional (sci (default-speller)))
   "Returns #t if the word appears in the dictionary.  Optionally, a spellcheck
-instance can be included, and the suggestion will come from that instance."
-  (let ([correct (aspell-speller-check sci word)])
-    (if (= 0 correct)
-	#f
-	#t)))
+instance can be included, and the word will be checked by that instance."
+  (check-result->boolean (aspell-speller-check sci word) sci))
 
-(define* (aspell-add-word word #:optional (sci *default-speller*))
+(define* (aspell-add-word word #:optional (sci (default-speller)))
   "Add the word to the dictionary.  Optionally, a spellcheck instance can be
 included, and the word will be added to that instance."
   (let ([ret (aspell-speller-add-to-session sci word)])
@@ -371,9 +431,20 @@ included, and the word will be added to that instance."
 	(error (aspell-speller-error-message sci))
 	#t)))
 
-(define* (aspell-store-replacement misspelled correct #:optional (sci *default-speller*))
+;; aspell_speller_store_replacement returns -1 on error.  Any other
+;; value means success.
+(define (check-store-replacement-result ret sci)
+  (when (= -1 ret)
+    (let ([msg (aspell-speller-error-message sci)])
+      (error (if (string-null? msg)
+                 "aspell_speller_store_replacement failed"
+                 msg))))
+  *unspecified*)
+
+(define* (aspell-store-replacement misspelled correct #:optional (sci (default-speller)))
   "Store a new suggestion for a misspelled word.  Takes a misspelled word
 and the corrected version.  Optionally, a spellcheck instance can be included,
 and the suggestion will be added to that instance."
-  (aspell-speller-store-replacement sci misspelled correct)
-  *unspecified*)
+  (check-store-replacement-result
+   (aspell-speller-store-replacement sci misspelled correct)
+   sci))
