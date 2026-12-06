@@ -317,7 +317,15 @@ instance is used for each \"document\"."
 	;; else
 	(to-aspell-speller possible-err))))
 
-(define *default-speller* (aspell-new-speller))
+;; The default speller is created on first use, so that loading this
+;; module succeeds even if no dictionary exists for the default
+;; language.
+(define *default-speller* #f)
+
+(define (default-speller)
+  (unless *default-speller*
+    (set! *default-speller* (aspell-new-speller)))
+  *default-speller*)
 
 (define (aspell-set-lang lang)
   "Sets the default language for new spellcheck instances.  Takes a string like \"en_US\"
@@ -340,11 +348,12 @@ or \"es_MX\".  It also resets the language for the default spellcheck instance."
 		      (error msg))
 		    ;; else
 		    (begin
-		      (delete-aspell-speller *default-speller*)
+		      (when *default-speller*
+			(delete-aspell-speller *default-speller*))
 		      (set! *default-speller* (to-aspell-speller possible-err))
 		      #t))))))))
 
-(define* (aspell-word word #:optional (sci *default-speller*))
+(define* (aspell-word word #:optional (sci (default-speller)))
   "Returns a list of suggestions for the given word.  Optionally a spellcheck
 instance can be included, and the suggestion will come from that instance."
   (let* ([suggestions (aspell-speller-suggest sci word)]
@@ -359,7 +368,7 @@ instance can be included, and the suggestion will come from that instance."
 	  (loop (aspell-string-enumeration-next elements)
 		(append lst (list word2)))))))
 
-(define* (aspell-correct? word #:optional (sci *default-speller*))
+(define* (aspell-correct? word #:optional (sci (default-speller)))
   "Returns #t if the word appears in the dictionary.  Optionally, a spellcheck
 instance can be included, and the suggestion will come from that instance."
   (let ([correct (aspell-speller-check sci word)])
@@ -367,7 +376,7 @@ instance can be included, and the suggestion will come from that instance."
 	#f
 	#t)))
 
-(define* (aspell-add-word word #:optional (sci *default-speller*))
+(define* (aspell-add-word word #:optional (sci (default-speller)))
   "Add the word to the dictionary.  Optionally, a spellcheck instance can be
 included, and the word will be added to that instance."
   (let ([ret (aspell-speller-add-to-session sci word)])
@@ -375,7 +384,7 @@ included, and the word will be added to that instance."
 	(error (aspell-speller-error-message sci))
 	#t)))
 
-(define* (aspell-store-replacement misspelled correct #:optional (sci *default-speller*))
+(define* (aspell-store-replacement misspelled correct #:optional (sci (default-speller)))
   "Store a new suggestion for a misspelled word.  Takes a misspelled word
 and the corrected version.  Optionally, a spellcheck instance can be included,
 and the suggestion will be added to that instance."
