@@ -23,7 +23,7 @@ AC_PREREQ([2.64])
 AC_INIT([guile_aspell],[0.5.0],[spk121@yahoo.com],[guile_aspell],
         [https://github.com/spk121/guile-aspell])
 AC_CONFIG_AUX_DIR([build-aux])
-AM_INIT_AUTOMAKE([gnu -Wall])
+AM_INIT_AUTOMAKE([foreign -Wall])
 AC_CONFIG_SRCDIR([aspell.scm])
 AC_CONFIG_MACRO_DIR([m4])
 AC_CANONICAL_HOST

@@ -45,8 +45,8 @@ make install
 When building from a git checkout, run `autoreconf -vif` first.
 
 This installs the Scheme module, its compiled form, and the Texinfo
-manual. See the `INSTALL` file for the general options of the
-`configure` script. guile-aspell adds two of its own:
+manual. Run `./configure --help` for all of the `configure` script's
+options. guile-aspell adds two of its own:
 
 - `--with-guilesitedir=DIR`: where to install `aspell.scm`
 - `--with-guilecachedir=DIR`: where to install the compiled `aspell.go`

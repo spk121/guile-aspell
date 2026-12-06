@@ -91,7 +91,6 @@ info_TEXINFOS = \
 
 EXTRA_DIST = \
 	AUTHORS \
-	INSTALL \
 	NEWS \
 	README.md \
 	COPYING \
