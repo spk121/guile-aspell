@@ -403,9 +403,20 @@ included, and the word will be added to that instance."
 	(error (aspell-speller-error-message sci))
 	#t)))
 
+;; aspell_speller_store_replacement returns -1 on error.  Any other
+;; value means success.
+(define (check-store-replacement-result ret sci)
+  (when (= -1 ret)
+    (let ([msg (aspell-speller-error-message sci)])
+      (error (if (string-null? msg)
+                 "aspell_speller_store_replacement failed"
+                 msg))))
+  *unspecified*)
+
 (define* (aspell-store-replacement misspelled correct #:optional (sci (default-speller)))
   "Store a new suggestion for a misspelled word.  Takes a misspelled word
 and the corrected version.  Optionally, a spellcheck instance can be included,
 and the suggestion will be added to that instance."
-  (aspell-speller-store-replacement sci misspelled correct)
-  *unspecified*)
+  (check-store-replacement-result
+   (aspell-speller-store-replacement sci misspelled correct)
+   sci))

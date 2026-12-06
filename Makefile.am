@@ -56,7 +56,8 @@ TESTS = \
 	tests/set-lang.scm \
 	tests/load-without-dictionary.scm \
 	tests/correct.scm \
-	tests/suggest.scm
+	tests/suggest.scm \
+	tests/store-replacement.scm
 
 TEST_EXTENSIONS = .scm
 
