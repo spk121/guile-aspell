@@ -1,4 +1,4 @@
-For Release 0.6.0 - TBD
+For Release 0.6.0 - Dec 7, 2026
     - loading (aspell) no longer fails when there is no dictionary for
       the locale's language; the default speller is now created on
       first use, so aspell-set-lang can be called first
