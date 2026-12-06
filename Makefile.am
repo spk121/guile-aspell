@@ -93,7 +93,7 @@ EXTRA_DIST = \
 	AUTHORS \
 	INSTALL \
 	NEWS \
-	README \
+	README.md \
 	COPYING \
 	ChangeLog \
 	pre-inst-env.in \
