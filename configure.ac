@@ -1,6 +1,6 @@
 # Process this file with autoconf to produce a configure script
 
-# Copyright 2009, 2013, 2016, 2017, 2021 Michael L Gran
+# Copyright 2009, 2013, 2016, 2017, 2021, 2026 Michael L Gran
 
 # This file is part of guile-aspell.
 
@@ -37,7 +37,7 @@ AC_PROG_MKDIR_P
 ##################
 # Check for libraries
 
-GUILE_PKG([3.0 2.2 2.0])
+GUILE_PKG([3.0 2.2])
 GUILE_PROGS
 GUILE_SITE_DIR
 

@@ -1,4 +1,4 @@
-For Release 0.6.0 - TBD
+For Release 0.6.0 - Dec 7, 2026
     - loading (aspell) no longer fails when there is no dictionary for
       the locale's language; the default speller is now created on
       first use, so aspell-set-lang can be called first
@@ -12,6 +12,7 @@ For Release 0.6.0 - TBD
     - aspell-store-replacement now raises an error when libaspell
       reports one
     - spellers are now freed when they are garbage collected
+    - Guile 2.0 is no longer supported; Guile 3.0 or 2.2 is required
     - internal fixes: small leak fixes, docstring corrections, and a
       larger test suite
 

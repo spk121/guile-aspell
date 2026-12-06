@@ -2,7 +2,6 @@
 
 [![Ubuntu](https://github.com/spk121/guile-aspell/actions/workflows/ubuntu.yml/badge.svg)](https://github.com/spk121/guile-aspell/actions/workflows/ubuntu.yml)
 [![macOS](https://github.com/spk121/guile-aspell/actions/workflows/macos.yml/badge.svg)](https://github.com/spk121/guile-aspell/actions/workflows/macos.yml)
-[![MinGW](https://github.com/spk121/guile-aspell/actions/workflows/mingw.yml/badge.svg)](https://github.com/spk121/guile-aspell/actions/workflows/mingw.yml)
 [![Docs](https://github.com/spk121/guile-aspell/actions/workflows/docs.yml/badge.svg)](https://spk121.github.io/guile-aspell)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](COPYING)
 
@@ -27,7 +26,7 @@ and suggests alternate words, using the
 
 ## Requirements
 
-- Guile 3.0, 2.2 or 2.0
+- Guile 3.0 or 2.2
 - The Aspell library, plus at least one Aspell dictionary, such as
   `aspell-en`
 
