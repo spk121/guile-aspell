@@ -14,7 +14,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v6
     # MSYS2 has deprecated MINGW32 with no replacement, so this builds
     # for 64-bit UCRT64.
     - uses: msys2/setup-msys2@v2
@@ -47,7 +47,7 @@ jobs:
     - name: install guile
       run: cd guile && make install
     - name: archive guile
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v6
       with:
         name: guile-dist
         path: dist
@@ -71,18 +71,18 @@ jobs:
     - name: make distcheck
       run: PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig" make distcheck
     - name: archive installed files
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v6
       with:
         name: dist
         path: dist
     - name: archive tarball
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v6
       with:
         name: tarball
         path: guile_aspell-*.tar.gz
     - name: archive test logs
       if: always()
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v6
       with:
         name: logs
         path: |
