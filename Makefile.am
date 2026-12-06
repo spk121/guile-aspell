@@ -64,7 +64,8 @@ TESTS = \
 	tests/enumeration.scm \
 	tests/word-order.scm \
 	tests/docstrings.scm \
-	tests/add-word.scm
+	tests/add-word.scm \
+	tests/speller-lifetime.scm
 
 TEST_EXTENSIONS = .scm
 

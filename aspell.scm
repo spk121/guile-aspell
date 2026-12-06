@@ -379,11 +379,23 @@ or \"es_MX\".  It also resets the language for the default spellcheck instance."
 		(set! *default-speller* new-speller)
 		#t))))))
 
+;; A suggestion list, and an enumeration of it, are owned by the speller
+;; that made them, which frees them when it is freed.  This maps each
+;; enumeration to its speller, so that the speller cannot be garbage
+;; collected while the enumeration is in use.
+(define %enumeration-owners (make-weak-key-hash-table))
+
+;; Return an enumeration of the suggestions for WORD from speller SCI.
+(define (suggestion-enumeration sci word)
+  (let* ([suggestions (aspell-speller-suggest sci word)]
+	 [elements (aspell-word-list-elements suggestions)])
+    (hashq-set! %enumeration-owners elements sci)
+    elements))
+
 (define* (aspell-word word #:optional (sci (default-speller)))
   "Returns a list of suggestions for the given word.  Optionally a spellcheck
 instance can be included, and the suggestion will come from that instance."
-  (let* ([suggestions (aspell-speller-suggest sci word)]
-	 [elements (aspell-word-list-elements suggestions)])
+  (let ([elements (suggestion-enumeration sci word)])
     (let loop ([word2 (aspell-string-enumeration-next elements)]
 	       [lst '()])
       (if (not word2)
