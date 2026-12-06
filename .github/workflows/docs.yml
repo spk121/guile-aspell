@@ -24,7 +24,7 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: install packages
       run: |
         sudo apt-get update
@@ -38,9 +38,9 @@ jobs:
       run: make html
     - name: set up GitHub Pages
       if: github.event_name != 'pull_request'
-      uses: actions/configure-pages@v5
+      uses: actions/configure-pages@v6
     - name: upload manual
-      uses: actions/upload-pages-artifact@v3
+      uses: actions/upload-pages-artifact@v5
       with:
         path: doc/guile-aspell.html
 
@@ -60,4 +60,4 @@ jobs:
     steps:
     - name: deploy to GitHub Pages
       id: deployment
-      uses: actions/deploy-pages@v4
+      uses: actions/deploy-pages@v5
