@@ -15,10 +15,8 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
+  pages: write      # to deploy to Pages
+  id-token: write   # to verify the deployment comes from this workflow
 
 jobs:
   build:
@@ -38,6 +36,9 @@ jobs:
       run: ./configure
     - name: make html
       run: make html
+    - name: set up GitHub Pages
+      if: github.event_name != 'pull_request'
+      uses: actions/configure-pages@v5
     - name: upload manual
       uses: actions/upload-pages-artifact@v3
       with:
@@ -47,9 +48,12 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
+    # One deployment at a time; a queued one is not cancelled.  This is
+    # on the job, not the workflow, so pull request builds cannot
+    # displace a queued deployment.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
