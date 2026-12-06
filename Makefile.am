@@ -94,7 +94,6 @@ EXTRA_DIST = \
 	NEWS \
 	README.md \
 	COPYING \
-	ChangeLog \
 	pre-inst-env.in \
 	$(SOURCES) \
 	doc/fdl-1.3.texi \
