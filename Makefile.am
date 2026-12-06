@@ -61,7 +61,8 @@ TESTS = \
 	tests/new-speller-error.scm \
 	tests/free-speller.scm \
 	tests/find-cygwin-dll.scm \
-	tests/enumeration.scm
+	tests/enumeration.scm \
+	tests/word-order.scm
 
 TEST_EXTENSIONS = .scm
 

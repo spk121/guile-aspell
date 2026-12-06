@@ -387,10 +387,10 @@ instance can be included, and the suggestion will come from that instance."
       (if (not word2)
 	  (begin
 	    (delete-aspell-string-enumeration elements)
-	    lst)
+	    (reverse! lst))
 	  ;; else
 	  (loop (aspell-string-enumeration-next elements)
-		(append lst (list word2)))))))
+		(cons word2 lst))))))
 
 ;; aspell_speller_check returns 1 if the word is found, 0 if it is
 ;; not, and -1 on error.
