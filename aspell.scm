@@ -263,15 +263,6 @@
 (define (delete-aspell-config ths)
   (%delete-aspell-config (unwrap-AspellConfig ths)))
 
-;; delete_aspell_speller
-;;   void delete_aspell_speller(struct AspellSpeller * ths);
-(define %delete-aspell-speller
-  (pointer->procedure void
-		      (dynamic-func "delete_aspell_speller" libaspell)
-		      (list '*)))
-(define (delete-aspell-speller ths)
-  (%delete-aspell-speller (unwrap-AspellSpeller ths)))
-
 ;; delete_aspell_string_enumeration
 ;;   void delete_aspell_string_enumeration(struct AspellStringEnumeration * ths);
 (define %delete-aspell-string-enumeration
@@ -307,8 +298,12 @@
 		      (dynamic-func "to_aspell_speller" libaspell)
 		      (list '*)))
 (define (to-aspell-speller obj)
+  ;; The speller is freed by delete_aspell_speller when it is garbage
+  ;; collected.
   (wrap-AspellSpeller
-   (%to-aspell-speller (unwrap-AspellCanHaveError obj))))
+   (make-pointer
+    (pointer-address (%to-aspell-speller (unwrap-AspellCanHaveError obj)))
+    (dynamic-func "delete_aspell_speller" libaspell))))
 
 ;; new_aspell_config
 ;;  struct AspellConfig * new_aspell_config()
@@ -374,8 +369,8 @@ or \"es_MX\".  It also resets the language for the default spellcheck instance."
 			 ;; still matches the default speller.
 			 (aspell-config-replace *spell-config* "lang" orig-lang)
 			 (apply throw args)))])
-		(when *default-speller*
-		  (delete-aspell-speller *default-speller*))
+		;; The old default speller is freed when it is garbage
+		;; collected.
 		(set! *default-speller* new-speller)
 		#t))))))
 

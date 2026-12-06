@@ -58,7 +58,8 @@ TESTS = \
 	tests/correct.scm \
 	tests/suggest.scm \
 	tests/store-replacement.scm \
-	tests/new-speller-error.scm
+	tests/new-speller-error.scm \
+	tests/free-speller.scm
 
 TEST_EXTENSIONS = .scm
 
