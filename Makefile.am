@@ -62,7 +62,8 @@ TESTS = \
 	tests/free-speller.scm \
 	tests/find-cygwin-dll.scm \
 	tests/enumeration.scm \
-	tests/word-order.scm
+	tests/word-order.scm \
+	tests/docstrings.scm
 
 TEST_EXTENSIONS = .scm
 

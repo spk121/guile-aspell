@@ -322,7 +322,7 @@
 (define *spell-config* (new-aspell-config))
 
 (define (aspell-speller? sci)
-  "Return #t if `x' is a spellcheck instance, #f otherwise."
+  "Return #t if `sci' is a spellcheck instance, #f otherwise."
   (AspellSpeller? sci))
 
 (define (aspell-new-speller)
@@ -406,7 +406,7 @@ instance can be included, and the suggestion will come from that instance."
 
 (define* (aspell-correct? word #:optional (sci (default-speller)))
   "Returns #t if the word appears in the dictionary.  Optionally, a spellcheck
-instance can be included, and the suggestion will come from that instance."
+instance can be included, and the word will be checked by that instance."
   (check-result->boolean (aspell-speller-check sci word) sci))
 
 (define* (aspell-add-word word #:optional (sci (default-speller)))
