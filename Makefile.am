@@ -57,7 +57,8 @@ TESTS = \
 	tests/load-without-dictionary.scm \
 	tests/correct.scm \
 	tests/suggest.scm \
-	tests/store-replacement.scm
+	tests/store-replacement.scm \
+	tests/new-speller-error.scm
 
 TEST_EXTENSIONS = .scm
 

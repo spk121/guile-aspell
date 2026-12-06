@@ -281,6 +281,15 @@
 (define (delete-aspell-string-enumeration ths)
   (%delete-aspell-string-enumeration (unwrap-AspellStringEnumeration ths)))
 
+;; delete_aspell_can_have_error
+;;   void delete_aspell_can_have_error(struct AspellCanHaveError * ths);
+(define %delete-aspell-can-have-error
+  (pointer->procedure void
+		      (dynamic-func "delete_aspell_can_have_error" libaspell)
+		      (list '*)))
+(define (delete-aspell-can-have-error ths)
+  (%delete-aspell-can-have-error (unwrap-AspellCanHaveError ths)))
+
 ;; new_aspell_speller
 ;;   struct AspellCanHaveError * new_aspell_speller(struct AspellConfig * config);
 (define %new-aspell-speller
@@ -321,11 +330,17 @@
 (define (aspell-new-speller)
   "Create a new spellcheck instance and returns it.  Typically a new spellcheck
 instance is used for each \"document\"."
-  (let ([possible-err (new-aspell-speller *spell-config*)])
-    (if (not (= 0 (aspell-error-number possible-err)))
-	(error (aspell-error-message possible-err))
-	;; else
-	(to-aspell-speller possible-err))))
+  (can-have-error->speller (new-aspell-speller *spell-config*)))
+
+;; Convert the result of new_aspell_speller into a speller.  On
+;; failure, free the error object and raise its message.
+(define (can-have-error->speller possible-err)
+  (if (not (= 0 (aspell-error-number possible-err)))
+      (let ([msg (aspell-error-message possible-err)])
+	(delete-aspell-can-have-error possible-err)
+	(error msg))
+      ;; else
+      (to-aspell-speller possible-err)))
 
 ;; The default speller is created on first use, so that loading this
 ;; module succeeds even if no dictionary exists for the default
@@ -349,19 +364,20 @@ or \"es_MX\".  It also resets the language for the default spellcheck instance."
 	      (error (aspell-config-error-message *spell-config*))
 	      ;; else
 	      ;; Because we're changing languages, reboot the speller.
-	      (let ([possible-err (new-aspell-speller *spell-config*)])
-		(if (not (= 0 (aspell-error-number possible-err)))
-		    (let ([msg (aspell-error-message possible-err)])
-		      ;; Restore the previous language so that the config
-		      ;; still matches the default speller.
-		      (aspell-config-replace *spell-config* "lang" orig-lang)
-		      (error msg))
-		    ;; else
-		    (begin
-		      (when *default-speller*
-			(delete-aspell-speller *default-speller*))
-		      (set! *default-speller* (to-aspell-speller possible-err))
-		      #t))))))))
+	      (let ([new-speller
+		     (catch #t
+		       (lambda ()
+			 (can-have-error->speller
+			  (new-aspell-speller *spell-config*)))
+		       (lambda args
+			 ;; Restore the previous language so that the config
+			 ;; still matches the default speller.
+			 (aspell-config-replace *spell-config* "lang" orig-lang)
+			 (apply throw args)))])
+		(when *default-speller*
+		  (delete-aspell-speller *default-speller*))
+		(set! *default-speller* new-speller)
+		#t))))))
 
 (define* (aspell-word word #:optional (sci (default-speller)))
   "Returns a list of suggestions for the given word.  Optionally a spellcheck
