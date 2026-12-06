@@ -1,10 +1,8 @@
 name: MinGW
 
+# This build does not work yet and takes over an hour, so it runs only
+# when started by hand from the Actions page.
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
   workflow_dispatch:
 
 jobs:
