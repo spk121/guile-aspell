@@ -26,7 +26,7 @@ and suggests alternate words, using the
 
 ## Requirements
 
-- Guile 3.0, 2.2 or 2.0
+- Guile 3.0 or 2.2
 - The Aspell library, plus at least one Aspell dictionary, such as
   `aspell-en`
 

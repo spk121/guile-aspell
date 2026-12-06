@@ -12,6 +12,7 @@ For Release 0.6.0 - Dec 7, 2026
     - aspell-store-replacement now raises an error when libaspell
       reports one
     - spellers are now freed when they are garbage collected
+    - Guile 2.0 is no longer supported; Guile 3.0 or 2.2 is required
     - internal fixes: small leak fixes, docstring corrections, and a
       larger test suite
 

@@ -37,7 +37,7 @@ AC_PROG_MKDIR_P
 ##################
 # Check for libraries
 
-GUILE_PKG([3.0 2.2 2.0])
+GUILE_PKG([3.0 2.2])
 GUILE_PROGS
 GUILE_SITE_DIR
 
