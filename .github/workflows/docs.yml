@@ -1,0 +1,59 @@
+name: Docs
+
+# Builds the HTML manual and publishes it to
+# https://spk121.github.io/guile-aspell
+#
+# Publishing needs GitHub Pages enabled for this repository with
+# "GitHub Actions" as its source (Settings > Pages).
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+    - uses: actions/checkout@v7
+    - name: install packages
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y autoconf automake pkg-config texinfo \
+          guile-3.0-dev libaspell-dev
+    - name: autoreconf
+      run: autoreconf -vif
+    - name: configure
+      run: ./configure
+    - name: make html
+      run: make html
+    - name: upload manual
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: doc/guile-aspell.html
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - name: deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
