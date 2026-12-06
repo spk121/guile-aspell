@@ -17,7 +17,7 @@ jobs:
       VERBOSE: 'true'
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: install packages
       run: brew install guile aspell autoconf automake texinfo pkgconf
     - name: set up Homebrew paths
@@ -42,18 +42,18 @@ jobs:
     - name: make distcheck
       run: make distcheck
     - name: archive installed files
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: dist
         path: dist
     - name: archive tarball
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: tarball
         path: guile_aspell-*.tar.gz
     - name: archive test logs
       if: always()
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: logs
         path: |
