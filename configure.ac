@@ -42,7 +42,8 @@ GUILE_PROGS
 GUILE_SITE_DIR
 
 AC_ARG_WITH([guilesitedir],
-  [use the specified installation path for Guile scheme modules],
+  [AS_HELP_STRING([--with-guilesitedir=DIR],
+                  [install Guile scheme modules in DIR])],
   [case "x$withval" in
     xyes|xno) guilesitedir="";;
     *)        guilesitedir="$withval";;
@@ -56,7 +57,8 @@ fi
 AC_SUBST([guilesitedir])
 
 AC_ARG_WITH([guilecachedir],
-  [use the specified installation path for compiled Guile scheme modules],
+  [AS_HELP_STRING([--with-guilecachedir=DIR],
+                  [install compiled Guile scheme modules in DIR])],
   [case "x$withval" in
     xyes|xno) guilecachedir="";;
     *)        guilecachedir="$withval";;
