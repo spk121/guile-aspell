@@ -1,3 +1,20 @@
+For Release 0.6.0 - TBD
+    - loading (aspell) no longer fails when there is no dictionary for
+      the locale's language; the default speller is now created on
+      first use, so aspell-set-lang can be called first
+    - a failed aspell-set-lang now leaves the previous language in
+      place; before, repeating the call returned #t and
+      aspell-new-speller kept failing
+    - aspell-correct? now raises an error when libaspell reports one,
+      instead of returning #t
+    - aspell-word now raises an error when libaspell reports one,
+      instead of crashing
+    - aspell-store-replacement now raises an error when libaspell
+      reports one
+    - spellers are now freed when they are garbage collected
+    - internal fixes: small leak fixes, docstring corrections, and a
+      larger test suite
+
 For Release 0.5.0 - Dec 1, 2021
     - the dependency on gnulib is dropped
     - aspell.scm is now compiled on installation
