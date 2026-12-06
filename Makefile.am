@@ -63,7 +63,8 @@ TESTS = \
 	tests/find-cygwin-dll.scm \
 	tests/enumeration.scm \
 	tests/word-order.scm \
-	tests/docstrings.scm
+	tests/docstrings.scm \
+	tests/add-word.scm
 
 TEST_EXTENSIONS = .scm
 
