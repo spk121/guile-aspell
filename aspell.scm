@@ -244,7 +244,7 @@
 (define (aspell-string-enumeration-next ths)
   (let ([ret (%aspell-string-enumeration-next (unwrap-AspellStringEnumeration ths))])
     (if (null-pointer? ret)
-	""
+	#f
 	(pointer->string ret))))
 
 ;; aspell_word_list_elements
@@ -384,7 +384,7 @@ instance can be included, and the suggestion will come from that instance."
 	 [elements (aspell-word-list-elements suggestions)])
     (let loop ([word2 (aspell-string-enumeration-next elements)]
 	       [lst '()])
-      (if (string-null? word2)
+      (if (not word2)
 	  (begin
 	    (delete-aspell-string-enumeration elements)
 	    lst)
