@@ -368,13 +368,22 @@ instance can be included, and the suggestion will come from that instance."
 	  (loop (aspell-string-enumeration-next elements)
 		(append lst (list word2)))))))
 
+;; aspell_speller_check returns 1 if the word is found, 0 if it is
+;; not, and -1 on error.
+(define (check-result->boolean ret sci)
+  (case ret
+    ((1) #t)
+    ((0) #f)
+    (else
+     (let ([msg (aspell-speller-error-message sci)])
+       (error (if (string-null? msg)
+                  "aspell_speller_check failed"
+                  msg))))))
+
 (define* (aspell-correct? word #:optional (sci (default-speller)))
   "Returns #t if the word appears in the dictionary.  Optionally, a spellcheck
 instance can be included, and the suggestion will come from that instance."
-  (let ([correct (aspell-speller-check sci word)])
-    (if (= 0 correct)
-	#f
-	#t)))
+  (check-result->boolean (aspell-speller-check sci word) sci))
 
 (define* (aspell-add-word word #:optional (sci (default-speller)))
   "Add the word to the dictionary.  Optionally, a spellcheck instance can be

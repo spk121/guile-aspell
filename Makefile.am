@@ -54,7 +54,8 @@ SUFFIXES = .scm .go
 TESTS = \
 	tests/spell.scm \
 	tests/set-lang.scm \
-	tests/load-without-dictionary.scm
+	tests/load-without-dictionary.scm \
+	tests/correct.scm
 
 TEST_EXTENSIONS = .scm
 
