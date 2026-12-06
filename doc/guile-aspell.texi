@@ -472,19 +472,162 @@ Free Documentation License".
 @contents
 
 @ifnottex
-@node Top, Reference, (dir), (dir)
+@node Top, Tutorial, (dir), (dir)
 @top guile-aspell
 @insertcopying
 @end ifnottex
 
 @menu
+* Tutorial::
 * Reference::
 * GNU Free Documentation License::
 * Index::
 
 @end menu
 
-@node Reference, GNU Free Documentation License, Top, Top
+@node Tutorial, Reference, Top, Top
+@chapter Tutorial
+
+This chapter is a short tour of guile-aspell.  Each procedure it uses
+is described fully in @ref{Reference}.
+
+@section Loading the module and choosing a language
+
+Start by loading the module and choosing a dictionary.  The language
+is given as a string like @code{"en_US"}, and a dictionary for it must
+be installed.  On many systems the dictionaries come in packages named
+like @code{aspell-en} or @code{aspell-es}, and the @command{aspell
+dump dicts} command lists the ones that are installed.
+
+@example
+(use-modules (aspell))
+
+(aspell-set-lang "en_US")
+@result{} #t
+@end example
+
+If there is no dictionary for the language, @code{aspell-set-lang}
+throws an error, and the previous language stays in effect.
+
+@example
+(aspell-set-lang "xx")
+@error{} No word lists can be found for the language "xx".
+@end example
+
+@section Checking words
+
+@code{aspell-correct?} tells you whether a word is in the dictionary.
+
+@example
+(aspell-correct? "receive")
+@result{} #t
+(aspell-correct? "recieve")
+@result{} #f
+@end example
+
+@code{aspell-word} returns a list of suggested corrections, most
+likely first.  The list can be long, so here we take only the first
+five.
+
+@example
+(use-modules (srfi srfi-1))
+
+(take (aspell-word "recieve") 5)
+@result{} ("receive" "receiver" "relieve" "Recife" "received")
+@end example
+
+@section Checking a sentence
+
+guile-aspell checks one word at a time, so to check some text, first
+split it into words.  This procedure returns the misspelled words in a
+string.
+
+@example
+(define (misspelled-words text)
+  (filter (lambda (word) (not (aspell-correct? word)))
+          (string-tokenize text char-set:letter)))
+
+(misspelled-words "Teh quick brown fox jumpd over the lazy dog.")
+@result{} ("Teh" "jumpd")
+@end example
+
+Splitting on letters is the simplest approach; a real program might
+also want to keep apostrophes, so that words like ``don't'' are
+checked whole.
+
+@section Spellers
+
+So far, every call has used the @emph{default speller}.  A speller
+holds the words you add to the dictionary and the replacements you
+store.  To keep these separate, for example one set for each document
+you are checking, make a speller of your own with
+@code{aspell-new-speller} and pass it as the last argument.
+
+@example
+(define doc (aspell-new-speller))
+
+(aspell-correct? "libaspell" doc)
+@result{} #f
+(aspell-add-word "libaspell" doc)
+@result{} #t
+(aspell-correct? "libaspell" doc)
+@result{} #t
+@end example
+
+The word was added only to @code{doc}, so the default speller still
+rejects it.
+
+@example
+(aspell-correct? "libaspell")
+@result{} #f
+@end example
+
+Added words last only as long as the speller does; they are not saved
+to your personal dictionary.  Aspell will not add a word that it could
+never match, such as one containing a space.
+
+@example
+(aspell-add-word "two words" doc)
+@error{} The word "two words" is invalid. The character ' ' (U+20)
+may not appear in the middle of a word.
+@end example
+
+@section Teaching better suggestions
+
+When you know what a misspelling should be, store it with
+@code{aspell-store-replacement}, and the speller will suggest that
+correction first from then on.
+
+@example
+(take (aspell-word "thx" doc) 3)
+@result{} ("THC" "Th" "TX")
+(aspell-store-replacement "thx" "thanks" doc)
+(take (aspell-word "thx" doc) 3)
+@result{} ("thanks" "THC" "Th")
+@end example
+
+@section Changing language
+
+Calling @code{aspell-set-lang} again changes the language of the
+default speller, and of spellers created after that.  Spellers that
+already exist, like @code{doc}, keep their language.
+
+@example
+(aspell-set-lang "en_GB")
+@result{} #t
+(aspell-correct? "colour")
+@result{} #t
+(aspell-correct? "colour" doc)
+@result{} #f
+@end example
+
+Changing the language replaces the default speller, so words added to
+it and replacements stored in it are forgotten.
+
+Spellers are freed when they are garbage collected, so there is no
+need to delete them yourself.
+
+@node Reference, GNU Free Documentation License, Tutorial, Top
 @chapter Reference
 
 The Aspell library provides spell checking functionality.
