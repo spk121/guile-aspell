@@ -52,7 +52,8 @@ SUFFIXES = .scm .go
 ### CHECK ###
 
 TESTS = \
-	tests/spell.scm
+	tests/spell.scm \
+	tests/set-lang.scm
 
 TEST_EXTENSIONS = .scm
 

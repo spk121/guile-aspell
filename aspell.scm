@@ -333,7 +333,11 @@ or \"es_MX\".  It also resets the language for the default spellcheck instance."
 	      ;; Because we're changing languages, reboot the speller.
 	      (let ([possible-err (new-aspell-speller *spell-config*)])
 		(if (not (= 0 (aspell-error-number possible-err)))
-		    (error (aspell-error-message possible-err))
+		    (let ([msg (aspell-error-message possible-err)])
+		      ;; Restore the previous language so that the config
+		      ;; still matches the default speller.
+		      (aspell-config-replace *spell-config* "lang" orig-lang)
+		      (error msg))
 		    ;; else
 		    (begin
 		      (delete-aspell-speller *default-speller*)
