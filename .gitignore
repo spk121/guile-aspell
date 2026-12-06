@@ -3,9 +3,12 @@ Makefile.in
 aclocal.m4
 autom4te.cache/
 build-aux/compile
+build-aux/config.guess
+build-aux/config.sub
 build-aux/install-sh
 build-aux/mdate-sh
 build-aux/missing
+build-aux/test-driver
 build-aux/texinfo.tex
 config.log
 config.status
