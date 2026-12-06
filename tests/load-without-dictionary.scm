@@ -12,6 +12,14 @@
     (resolve-module '(aspell))
     #t))
 
+(test-error "selecting the unavailable default language raises an error"
+  #t
+  ((module-ref (resolve-interface '(aspell)) 'aspell-set-lang) "zz_ZZ"))
+
+(test-error "selecting it again still raises an error"
+  #t
+  ((module-ref (resolve-interface '(aspell)) 'aspell-set-lang) "zz_ZZ"))
+
 (test-assert "a language with a dictionary can then be selected"
   ((module-ref (resolve-interface '(aspell)) 'aspell-set-lang) "en_US"))
 

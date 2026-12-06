@@ -354,7 +354,9 @@ instance is used for each \"document\"."
   "Sets the default language for new spellcheck instances.  Takes a string like \"en_US\"
 or \"es_MX\".  It also resets the language for the default spellcheck instance."
   (let ([orig-lang (aspell-config-retrieve *spell-config* "lang")])
-    (if (string=? lang orig-lang)
+    ;; Only skip the change if a default speller already exists for
+    ;; this language; otherwise check that its dictionary is available.
+    (if (and *default-speller* (string=? lang orig-lang))
 	#t
 	;; else
 	(let ([ret (aspell-config-replace *spell-config* "lang" lang)])
