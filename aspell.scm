@@ -45,18 +45,21 @@
       (if (not dirstream)
 	  (error "Cannot find appropriate dll")
 	  ;; else
-	  (let loop ((cur (readdir dirstream)))
-	    (cond
-	     ((eof-object? cur)
-	      ;; Could not find a versioned dll for this prefix
-	      short-name)
-	     ((and
-	       (>= (string-length cur) short-name-len)
-	       (string= cur hyphen-prefix 0 hyphen-prefix-len)
-	       (string= cur extension (- (string-length cur) extension-len)))
-	      ;; A likely candidate
-	      cur)
-	     (else (loop (readdir dirstream)))))))))
+	  (let ((result
+		 (let loop ((cur (readdir dirstream)))
+		   (cond
+		    ((eof-object? cur)
+		     ;; Could not find a versioned dll for this prefix
+		     short-name)
+		    ((and
+		      (>= (string-length cur) short-name-len)
+		      (string= cur hyphen-prefix 0 hyphen-prefix-len)
+		      (string= cur extension (- (string-length cur) extension-len)))
+		     ;; A likely candidate
+		     cur)
+		    (else (loop (readdir dirstream)))))))
+	    (closedir dirstream)
+	    result)))))
 
 (define libaspell
   (cond

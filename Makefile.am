@@ -59,7 +59,8 @@ TESTS = \
 	tests/suggest.scm \
 	tests/store-replacement.scm \
 	tests/new-speller-error.scm \
-	tests/free-speller.scm
+	tests/free-speller.scm \
+	tests/find-cygwin-dll.scm
 
 TEST_EXTENSIONS = .scm
 
